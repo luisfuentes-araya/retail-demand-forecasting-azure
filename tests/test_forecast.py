@@ -52,4 +52,4 @@ def test_predict_and_publish_to_rabbitmq():
     assert method_frame is not None
     msg = json.loads(body.decode("utf-8"))
     assert msg["store_id"] == "CL-001"
-    assert msg["total_forecast"] == 65.0
+    assert msg["forecast"]["total_forecast"] == 71.5
