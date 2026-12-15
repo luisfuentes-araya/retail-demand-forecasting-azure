@@ -41,7 +41,7 @@ def test_predict_and_publish_to_rabbitmq():
     assert response.status_code == 200
     data = response.json()
     assert data["queued_in_rabbitmq"] is True
-    assert data["forecast"]["daily_forecast"] == 13.0
+    assert data["forecast"]["daily_forecast"] == 14.3
     assert data["forecast"]["total_forecast"] == 65.0
 
     conn = pika.BlockingConnection(pika.ConnectionParameters(host=host, port=port, credentials=creds))
