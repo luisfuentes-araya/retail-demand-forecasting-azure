@@ -59,6 +59,22 @@ jobs:
         run: |
           pytest -v
 
+      - name: Run smoke inference against local FastAPI instance
+        run: |
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 >/tmp/uvicorn_ci.log 2>&1 &
+          PID=$!
+          trap "kill $PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 15); do
+            if curl -sf http://127.0.0.1:8000/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf -X POST http://127.0.0.1:8000/predict \
+            -H "Content-Type: application/json" \
+            -d '{"store_id":"STORE-001","sku_id":"SKU-100","current_stock":5.0,"history":[40,45,42,48,50],"horizon_days":7,"use_lightgbm":true}' \
+            | grep -q "REPONER URGENTE"
+
       - name: Build Docker image from Dockerfile
         run: |
           docker build -t retail-demand-forecasting:ci .
