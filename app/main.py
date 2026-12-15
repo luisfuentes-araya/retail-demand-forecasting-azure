@@ -14,6 +14,7 @@ from app.data_45_stores import (
     get_bulk_inventory_records,
     get_product_by_sku,
 )
+from app.azure_tables_store import list_persisted_forecasts, persist_forecast_record
 from app.forecaster import MODEL_METRICS, compute_forecast
 
 app = FastAPI(title="Retail Demand Forecasting API (Azure)")
@@ -86,6 +87,12 @@ def health() -> dict[str, Any]:
 @app.get("/products")
 def list_products() -> dict[str, Any]:
     return {"count": len(PRODUCT_CATALOG), "products": PRODUCT_CATALOG}
+
+
+@app.get("/storage/predictions")
+def storage_predictions(limit: int = 20):
+    rows = list_persisted_forecasts(limit=limit)
+    return {"table": "retailpredictionsprod", "account": "retailiast085657", "count": len(rows), "items": rows}
 
 
 @app.get("/stores")
