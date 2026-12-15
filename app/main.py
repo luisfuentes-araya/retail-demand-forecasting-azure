@@ -4,7 +4,9 @@ import json
 import os
 from typing import Any
 
-from fastapi import FastAPI
+import time
+from fastapi import FastAPI, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
@@ -16,6 +18,23 @@ from app.data_45_stores import (
 )
 from app.azure_tables_store import list_persisted_forecasts, persist_forecast_record
 from app.forecaster import MODEL_METRICS, compute_forecast
+
+
+HTTP_REQUESTS_TOTAL = Counter(
+    "retailia_http_requests_total",
+    "Total HTTP requests received by retailia-api",
+    ["method", "path", "status"],
+)
+HTTP_REQUEST_DURATION_SECONDS = Histogram(
+    "retailia_http_request_duration_seconds",
+    "HTTP request latency in seconds",
+    ["method", "path"],
+)
+FORECAST_PREDICTIONS_TOTAL = Counter(
+    "retailia_forecast_predictions_total",
+    "Total forecast predictions generated",
+    ["model_mode", "status_label"],
+)
 
 app = FastAPI(title="Retail Demand Forecasting API (Azure)")
 
@@ -72,6 +91,24 @@ def _publish_to_rabbitmq(payload: dict[str, Any]) -> bool:
         return True
     except Exception:
         return False
+
+
+
+@app.middleware("http")
+async def metrics_middleware(request: Request, call_next):
+    start = time.perf_counter()
+    response = await call_next(request)
+    elapsed = time.perf_counter() - start
+    path = request.url.path
+    if path != "/metrics":
+        HTTP_REQUESTS_TOTAL.labels(request.method, path, str(response.status_code)).inc()
+        HTTP_REQUEST_DURATION_SECONDS.labels(request.method, path).observe(elapsed)
+    return response
+
+
+@app.get("/metrics")
+def metrics():
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/health")
