@@ -53,11 +53,11 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt pytest httpx
 
       - name: Run real pytest suite against RabbitMQ 3.13
         run: |
-          pytest -v
+          python -m pytest -v
 
       - name: Run smoke inference against local FastAPI instance
         run: |
